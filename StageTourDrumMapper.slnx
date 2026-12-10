@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StageTourDrumMapper.Core/StageTourDrumMapper.Core.csproj" />
+    <Project Path="src/StageTourDrumMapper/StageTourDrumMapper.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StageTourDrumMapper.Tests/StageTourDrumMapper.Tests.csproj" />
+  </Folder>
+</Solution>

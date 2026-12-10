@@ -1,0 +1,219 @@
+<Window x:Class="StageTourDrumMapper.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:StageTourDrumMapper.Ui"
+        Title="Stage Tour Drum Mapper" Width="1320" Height="800" MinWidth="1060" MinHeight="640"
+        Background="{StaticResource WindowBg}" WindowStartupLocation="CenterScreen">
+  <DockPanel>
+
+    <!-- Top bar: profile, kit input, virtual port status -->
+    <Border DockPanel.Dock="Top" Background="{StaticResource BarBg}" Padding="16,10">
+      <DockPanel LastChildFill="False">
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+          <TextBlock Text="Profile" Style="{StaticResource MutedText}" Margin="0,0,8,0" />
+          <ComboBox x:Name="ProfileCombo" Width="190" SelectionChanged="ProfileCombo_SelectionChanged" />
+          <Button x:Name="ProfileMenuButton" Content="•••" Margin="6,0,0,0" Padding="10,5" ToolTip="Profile actions" Click="ProfileMenuButton_Click">
+            <Button.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="New profile…" Click="NewProfile_Click" />
+                <MenuItem Header="Duplicate" Click="DuplicateProfile_Click" />
+                <MenuItem Header="Rename…" Click="RenameProfile_Click" />
+                <MenuItem Header="Delete" Click="DeleteProfile_Click" />
+                <Separator />
+                <MenuItem Header="Import…" Click="ImportProfile_Click" />
+                <MenuItem Header="Export…" Click="ExportProfile_Click" />
+                <Separator />
+                <MenuItem Header="Open profiles folder" Click="OpenProfilesFolder_Click" />
+              </ContextMenu>
+            </Button.ContextMenu>
+          </Button>
+
+          <TextBlock Text="Drum kit" Style="{StaticResource MutedText}" Margin="28,0,8,0" />
+          <ComboBox x:Name="KitCombo" Width="250" SelectionChanged="KitCombo_SelectionChanged" DropDownOpened="KitCombo_DropDownOpened" />
+          <TextBlock x:Name="KitStatusText" Style="{StaticResource MutedText}" Margin="10,0,0,0" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+          <Ellipse x:Name="PortDot" Width="11" Height="11" Fill="#6B7280" VerticalAlignment="Center" />
+          <TextBlock x:Name="PortText" Text="Starting virtual kit…" VerticalAlignment="Center" Margin="8,0,0,0" MaxWidth="420" TextTrimming="CharacterEllipsis" />
+          <Button x:Name="RetryButton" Content="Retry" Margin="10,0,0,0" Visibility="Collapsed" Click="RetryButton_Click" />
+          <Button x:Name="SetupAllButton" Content="Setup all pads" Margin="20,0,0,0" Padding="16,6" FontWeight="SemiBold" Click="SetupAllButton_Click"
+                  ToolTip="Walk through every pad: hit each drum when asked" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Bottom strip: recent hits monitor -->
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource BarBg}" Padding="16,8">
+      <DockPanel>
+        <CheckBox DockPanel.Dock="Right" Content="Pass unmapped messages through" IsChecked="{Binding PassThroughUnmapped}" Margin="16,0,0,0"
+                  ToolTip="Forward notes and controller messages that no mapping uses, unchanged" />
+        <TextBlock Text="Recent hits" Style="{StaticResource MutedText}" Margin="0,0,12,0" DockPanel.Dock="Left" />
+        <ItemsControl ItemsSource="{Binding Monitor}" VerticalAlignment="Center">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Background="{Binding Kind, Converter={StaticResource MonitorBrush}}" CornerRadius="4" Padding="8,3" Margin="0,0,6,0">
+                <TextBlock Text="{Binding Text}" FontSize="12" />
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </DockPanel>
+    </Border>
+
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="420" />
+      </Grid.ColumnDefinitions>
+
+      <!-- Kit editor -->
+      <Grid Grid.Column="0" Margin="16">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Space above the kit is reserved for the banner so the kit doesn't jump when it appears. -->
+        <Viewbox Grid.Row="1" Stretch="Uniform" Margin="0,62,0,0">
+          <ui:KitView x:Name="Kit" />
+        </Viewbox>
+
+        <Border x:Name="Banner" Grid.Row="1" VerticalAlignment="Top" Background="#1E555C" CornerRadius="8" Padding="14,10" Visibility="Collapsed">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button x:Name="BannerBack" Content="Back" Margin="0,0,6,0" Click="BannerBack_Click" />
+              <Button x:Name="BannerSkip" Content="Skip" Margin="0,0,6,0" Click="BannerSkip_Click" />
+              <Button x:Name="BannerDone" Content="Cancel" Click="BannerDone_Click" />
+            </StackPanel>
+            <TextBlock x:Name="BannerText" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+          </DockPanel>
+        </Border>
+
+        <TextBlock Grid.Row="2" Style="{StaticResource MutedText}" HorizontalAlignment="Center" Margin="0,10,0,0" TextWrapping="Wrap" TextAlignment="Center"
+                   Text="Click a pad, then hit a drum on your kit to map it.  In Stage Tour, choose the MIDI input “Stage Tour Drums”." />
+      </Grid>
+
+      <!-- Pad panel -->
+      <Border Grid.Column="1" Background="{StaticResource PanelBg}" BorderBrush="#2A2E35" BorderThickness="1,0,0,0">
+        <Grid>
+          <TextBlock Text="Select a pad on the kit to edit it." Style="{StaticResource MutedText}" HorizontalAlignment="Center"
+                     Visibility="{Binding SelectedPad, Converter={StaticResource NullToVisibility}, ConverterParameter=invert}" />
+
+          <ScrollViewer x:Name="PadPanel" VerticalScrollBarVisibility="Auto" Padding="20,16"
+                        DataContext="{Binding SelectedPad}"
+                        Visibility="{Binding RelativeSource={RelativeSource Self}, Path=DataContext, Converter={StaticResource NullToVisibility}}">
+            <StackPanel>
+              <TextBlock Text="{Binding Name}" FontSize="26" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Lane, StringFormat=Stage Tour: {0}}" Style="{StaticResource MutedText}" HorizontalAlignment="Left" />
+
+              <TextBlock Text="SENDS TO THE GAME" Style="{StaticResource SectionHeader}" />
+              <Border Background="{StaticResource CardBg}" CornerRadius="8" Padding="12">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <TextBlock Text="Note" Style="{StaticResource MutedText}" Margin="0,0,12,0" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <TextBox Width="70" Text="{Binding OutputNote, UpdateSourceTrigger=PropertyChanged}" ToolTip="MIDI note (0-127) this pad sends to Stage Tour" />
+                    <TextBlock Text="{Binding OutputNoteLabel}" Style="{StaticResource MutedText}" Margin="10,0,0,0" />
+                  </StackPanel>
+                  <TextBlock Grid.Row="1" Text="Channel" Style="{StaticResource MutedText}" Margin="0,8,12,0" />
+                  <ComboBox Grid.Row="1" Grid.Column="1" Width="110" HorizontalAlignment="Left" Margin="0,8,0,0"
+                            ItemsSource="{x:Static ui:ChannelChoice.OutputChoices}" DisplayMemberPath="Label" SelectedValuePath="Value"
+                            SelectedValue="{Binding OutputChannel}" />
+                  <TextBlock Grid.Row="2" Text="Merge" Style="{StaticResource MutedText}" Margin="0,8,12,0" />
+                  <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,8,0,0"
+                              ToolTip="Hits on this pad closer together than this count as one (e.g. head + rim of a rimshot). 0 = off.">
+                    <TextBox Width="70" Text="{Binding MergeWindowMs, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="ms  (rimshots count once)" Style="{StaticResource MutedText}" Margin="10,0,0,0" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <DockPanel Margin="0,18,0,8">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                  <Button Content="+ Learn" Click="LearnButton_Click" Margin="0,0,6,0" ToolTip="Hit a drum to add its note to this pad" />
+                  <Button Content="+ Add" Click="AddManualButton_Click" ToolTip="Add a note by number" />
+                </StackPanel>
+                <TextBlock Text="KIT NOTES MAPPED HERE" Style="{StaticResource SectionHeader}" Margin="0" VerticalAlignment="Center" />
+              </DockPanel>
+
+              <TextBlock Text="Nothing mapped yet. Click + Learn and hit a drum." HorizontalAlignment="Left" Margin="0,4,0,0">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding Mappings.Count}" Value="0">
+                        <Setter Property="Visibility" Value="Visible" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+
+              <ItemsControl ItemsSource="{Binding Mappings}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Background="{StaticResource CardBg}" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
+                      <StackPanel>
+                        <DockPanel>
+                          <Button DockPanel.Dock="Right" Content="✕" Padding="8,2" ToolTip="Remove this mapping" Click="RemoveMapping_Click" />
+                          <ComboBox DockPanel.Dock="Right" Width="96" Margin="8,0" ItemsSource="{x:Static ui:ChannelChoice.InputChoices}"
+                                    DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding InputChannel}"
+                                    ToolTip="Only accept this note on one MIDI channel" />
+                          <TextBox Width="60" Text="{Binding InputNote, UpdateSourceTrigger=PropertyChanged}" ToolTip="Kit note number (0-127)" />
+                          <TextBlock Text="{Binding NoteLabel}" Style="{StaticResource MutedText}" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+
+                        <DockPanel Margin="0,10,0,0">
+                          <TextBlock Text="Threshold" Style="{StaticResource MutedText}" Margin="0,0,10,0" />
+                          <TextBox DockPanel.Dock="Right" Width="56" Margin="10,0,0,0" Text="{Binding Threshold, UpdateSourceTrigger=PropertyChanged}" />
+                          <Slider Minimum="1" Maximum="127" Value="{Binding Threshold}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center"
+                                  ToolTip="Hits softer than this are ignored" />
+                        </DockPanel>
+
+                        <!-- Live meter: last hit velocity vs. threshold -->
+                        <Grid Height="12" Margin="0,8,0,0" ToolTip="Last hit on this note (green = counted, grey = below threshold)">
+                          <Border Background="#15171B" CornerRadius="3" />
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="{Binding LastVelocityFraction, Converter={StaticResource FractionToStar}}" />
+                              <ColumnDefinition Width="{Binding LastVelocityFraction, Converter={StaticResource FractionToStar}, ConverterParameter=rest}" />
+                            </Grid.ColumnDefinitions>
+                            <Border Background="{Binding LastPassed, Converter={StaticResource MeterBrush}}" CornerRadius="3" />
+                          </Grid>
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="{Binding ThresholdFraction, Converter={StaticResource FractionToStar}}" />
+                              <ColumnDefinition Width="{Binding ThresholdFraction, Converter={StaticResource FractionToStar}, ConverterParameter=rest}" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="1" BorderBrush="{StaticResource Accent}" BorderThickness="2,0,0,0" Margin="0,-2" />
+                          </Grid>
+                        </Grid>
+                        <TextBlock Text="{Binding LastVelocity, StringFormat=Last hit: velocity {0}}" Style="{StaticResource MutedText}" FontSize="11" Margin="0,4,0,0" HorizontalAlignment="Left" />
+
+                        <TextBlock Text="{Binding Conflict, StringFormat=⚠ {0}}" Foreground="#F5C542" FontSize="12" Margin="0,4,0,0"
+                                   Visibility="{Binding Conflict, Converter={StaticResource NonEmptyToVisibility}}" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>

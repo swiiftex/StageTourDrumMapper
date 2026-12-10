@@ -1,0 +1,7 @@
+bin/
+obj/
+artifacts/
+.vs/
+*.user
+# Microsoft's MIDI SDK package is downloaded by build/publish.ps1, not committed (~100 MB).
+packages-local/*.nupkg
