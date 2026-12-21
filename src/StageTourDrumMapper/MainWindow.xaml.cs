@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using StageTourDrumMapper.Controller;
 using StageTourDrumMapper.Core;
 using StageTourDrumMapper.Midi;
 using StageTourDrumMapper.Ui;
@@ -26,6 +27,9 @@ public partial class MainWindow : Window
     readonly KitInput _input = new();
     readonly VirtualPort _port = new();
     readonly MidiRouter _router;
+    readonly VirtualController _gamePad = new();
+    readonly KeyboardButtons _keys = new();
+    bool? _controllerSetting; // the setting last applied, so a failed start isn't retried on every edit
     readonly DispatcherTimer _saveTimer;
     readonly DispatcherTimer _deviceTimer;
     bool _suppressProfileEvents, _suppressKitEvents, _cleanedUp;
@@ -49,6 +53,7 @@ public partial class MainWindow : Window
         _router.Processed += r => Dispatcher.BeginInvoke(() => OnProcessed(r));
         _input.ShortMessage += _router.Post;
         _vm.Changed += OnProfileChanged;
+        _keys.Changed += b => _gamePad.SetKeys(b);
 
         Kit.Build(_vm.Pads);
         Kit.PadClicked += OnPadClicked;
@@ -57,13 +62,13 @@ public partial class MainWindow : Window
         _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); SaveNow(); };
         _deviceTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-        _deviceTimer.Tick += (_, _) => RefreshKitDevices();
+        _deviceTimer.Tick += (_, _) => { RefreshKitDevices(); ShowControllerStatus(); };
 
         RefreshProfileList();
         RefreshKitDevices();
         Select(_vm.Pad(PadId.Snare));
 
-        Loaded += async (_, _) => { await StartPortAsync(); _deviceTimer.Start(); };
+        Loaded += async (_, _) => { ApplyController(); await StartPortAsync(); _deviceTimer.Start(); };
         Closing += (_, _) => Cleanup();
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { CancelLearn(); e.Handled = true; } };
         Application.Current.Exit += (_, _) => Cleanup(); // also covers Windows signing out / shutting down
@@ -106,6 +111,7 @@ public partial class MainWindow : Window
     void OnProfileChanged()
     {
         _engine.Update(_vm.Profile);
+        ApplyController();
         _saveTimer.Stop();
         _saveTimer.Start();
     }
@@ -130,6 +136,7 @@ public partial class MainWindow : Window
         _saveTimer.Stop();
         _vm.Load(p);
         _engine.Update(p);
+        ApplyController();
         _store.LastProfile = p.Name;
         RefreshProfileList();
         RefreshKitDevices();
@@ -281,6 +288,61 @@ public partial class MainWindow : Window
         _port.Stop();
         await StartPortAsync();
     }
+
+    // ---------------------------------------------------------------- virtual controller
+
+    /// <summary>Connects or removes the virtual controller and the keyboard buttons to match the profile.</summary>
+    void ApplyController()
+    {
+        if (_cleanedUp) return;
+        var p = _vm.Profile;
+        bool changed = _controllerSetting != p.ControllerOutput;
+        _controllerSetting = p.ControllerOutput;
+
+        if (p.ControllerOutput)
+        {
+            if (!_gamePad.IsConnected && changed) _gamePad.Start();
+        }
+        else if (_gamePad.IsConnected || changed)
+        {
+            _router.GamePad = null;
+            _gamePad.Stop();
+        }
+        _router.GamePad = _gamePad.IsConnected ? _gamePad : null;
+
+        bool keys = p.ControllerOutput && p.KeyboardButtons && _gamePad.IsConnected;
+        if (keys && !_keys.IsRunning) _keys.Start();
+        else if (!keys && _keys.IsRunning) _keys.Stop();
+        ShowControllerStatus();
+    }
+
+    void ShowControllerStatus()
+    {
+        var p = _vm.Profile;
+        DriverButton.Visibility = Visibility.Collapsed;
+        if (!p.ControllerOutput)
+        {
+            ControllerDot.Fill = Grey;
+            ControllerText.Text = "";
+            ControllerText.ToolTip = null;
+            return;
+        }
+        if (_gamePad.IsConnected)
+        {
+            bool keysFailed = p.KeyboardButtons && !_keys.IsRunning;
+            ControllerDot.Fill = keysFailed ? Red : Green;
+            ControllerText.Text = keysFailed ? "connected, but the keyboard buttons couldn't start" : "connected";
+            ControllerText.ToolTip = "In the game, set this controller to play the drums (in RB2Recomp: the launcher's Controls tab, Instrument: Drums).";
+            return;
+        }
+        ControllerDot.Fill = Red;
+        ControllerText.Text = _gamePad.Error ?? "not connected";
+        ControllerText.ToolTip = ControllerText.Text + "  Untick and tick the box to try again.";
+        if (_gamePad.DriverMissing) DriverButton.Visibility = Visibility.Visible;
+    }
+
+    void DriverButton_Click(object sender, RoutedEventArgs e) =>
+        Process.Start(new ProcessStartInfo(VirtualController.DriverUrl) { UseShellExecute = true });
 
     // ---------------------------------------------------------------- kit input
 
@@ -503,7 +565,9 @@ public partial class MainWindow : Window
         if (_saveTimer.IsEnabled) { _saveTimer.Stop(); SaveNow(); }
         _input.ShortMessage -= _router.Post;
         _input.Dispose();   // stop new hits
-        _router.Dispose();  // flush pending note-offs
+        _keys.Dispose();    // stop the keyboard buttons
+        _router.Dispose();  // flush pending note-offs, release controller buttons
+        _gamePad.Dispose(); // remove the virtual controller
         _output.Dispose();
         _port.Dispose();    // remove the virtual kit
     }

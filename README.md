@@ -21,6 +21,9 @@ no loopMIDI, no drivers.
 - **Rimshot merge.** Hits on the same pad within 20 ms count once (adjustable per pad, 0 = off).
 - **Profiles.** Several named setups (one per kit), saved automatically, with import and export.
 - **Fast.** The app adds about 0.1 ms per hit. The whole trip from kit to game is well under 1 ms.
+- **Xbox controller for other games.** Optionally play the same mapped kit as a virtual Xbox 360
+  Rock Band drum kit (for Rock Band, Guitar Hero and the like), with keyboard keys for Start, Select,
+  the D-pad and the coloured buttons so you can get around the menus.
 
 ## Requirements
 
@@ -62,6 +65,38 @@ Each pad sends one note on channel 10. Defaults are standard General MIDI drum n
 If Stage Tour expects different notes, or you bind drums inside the game, change a pad's note under
 **Sends to the game**.
 
+### Xbox controller (Rock Band, Guitar Hero and other games)
+
+Tick **Xbox controller** (bottom right) and the app also plays your kit on a virtual Xbox 360
+controller, laid out like an Xbox 360 Rock Band drum kit. This needs the free
+[ViGEmBus driver](https://github.com/nefarius/ViGEmBus/releases), installed once. The MIDI kit
+doesn't need it. The setting is saved per profile, so you can keep one profile for Stage Tour and one
+for other games.
+
+| Pad | Button |
+|---|---|
+| Kick | LB |
+| Snare | B (red) |
+| Hi-Hat, Tom 1 | Y (yellow) |
+| Tom 2, Ride | X (blue) |
+| Floor Tom, Crash | A (green) |
+
+Each hit presses its button for 30 ms, long enough for a game that checks once a frame. Fast hits on
+one pad come out as separate presses.
+
+Tick **Keyboard buttons** as well to use the keyboard for the buttons a kit doesn't have:
+
+| Key | Button |
+|---|---|
+| Enter | Start |
+| A S D F G | green, red, yellow, blue, orange (A, B, Y, X, LB) |
+| Backspace or Esc | Select (Back) |
+| Arrow keys | D-pad |
+
+The keys work while the game is in front, and they still reach the game too. They do nothing while
+the mapper's own window is in front. In the game, set this controller to play the drums. For example,
+in a game that asks which instrument a controller plays, choose Drums.
+
 ### Tips
 
 - **Pass unmapped messages through** (bottom right) forwards everything you haven't mapped unchanged.
@@ -77,6 +112,8 @@ If Stage Tour expects different notes, or you bind drums inside the game, change
 | Kit shows “couldn't open (in use by another app?)” | Close other apps using the kit (DAWs, drum software), then pick it again. |
 | Kit shows “not connected” | Plug it in. The app finds it again automatically within a couple of seconds. |
 | Game doesn't react | Check Stage Tour's input is **Stage Tour Drums**, and that the pads' notes match what the game expects. |
+| “The ViGEmBus driver isn't installed” | Click **Get ViGEmBus**, install it, then untick and tick **Xbox controller**. |
+| Menu keys act twice in a game | The game also reads the keyboard itself. Turn off its own keyboard controls, or untick **Keyboard buttons**. |
 
 ## Building from source
 

@@ -46,6 +46,16 @@
     <!-- Bottom strip: recent hits monitor -->
     <Border DockPanel.Dock="Bottom" Background="{StaticResource BarBg}" Padding="16,8">
       <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0">
+          <CheckBox x:Name="ControllerCheck" Content="Xbox controller" IsChecked="{Binding ControllerOutput}" VerticalAlignment="Center"
+                    ToolTip="Also play the pads on a virtual Xbox controller, for games such as Rock Band (needs the ViGEmBus driver).&#x0a;Green A, red B, yellow Y, blue X, kick LB, as an Xbox 360 Rock Band drum kit." />
+          <Ellipse x:Name="ControllerDot" Width="9" Height="9" Fill="#6B7280" VerticalAlignment="Center" Margin="8,0,0,0" />
+          <TextBlock x:Name="ControllerText" Style="{StaticResource MutedText}" Margin="6,0,0,0" MaxWidth="260" TextTrimming="CharacterEllipsis" />
+          <Button x:Name="DriverButton" Content="Get ViGEmBus" Margin="8,0,0,0" Padding="8,2" Visibility="Collapsed" Click="DriverButton_Click"
+                  ToolTip="Open the ViGEmBus driver's download page" />
+          <CheckBox x:Name="KeysCheck" Content="Keyboard buttons" IsChecked="{Binding KeyboardButtons}" IsEnabled="{Binding ControllerOutput}" VerticalAlignment="Center" Margin="14,0,0,0"
+                    ToolTip="With the controller on, these keys press its buttons while a game is in front:&#x0a;Enter: Start&#x0a;A S D F G: green, red, yellow, blue, orange (A, B, Y, X, LB)&#x0a;Backspace or Esc: Select (Back)&#x0a;Arrow keys: D-pad" />
+        </StackPanel>
         <CheckBox DockPanel.Dock="Right" Content="Pass unmapped messages through" IsChecked="{Binding PassThroughUnmapped}" Margin="16,0,0,0"
                   ToolTip="Forward notes and controller messages that no mapping uses, unchanged" />
         <TextBlock Text="Recent hits" Style="{StaticResource MutedText}" Margin="0,0,12,0" DockPanel.Dock="Left" />
@@ -110,6 +120,7 @@
             <StackPanel>
               <TextBlock Text="{Binding Name}" FontSize="26" FontWeight="SemiBold" />
               <TextBlock Text="{Binding Lane, StringFormat=Stage Tour: {0}}" Style="{StaticResource MutedText}" HorizontalAlignment="Left" />
+              <TextBlock Text="{Binding ControllerButtonText}" Style="{StaticResource MutedText}" HorizontalAlignment="Left" />
 
               <TextBlock Text="SENDS TO THE GAME" Style="{StaticResource SectionHeader}" />
               <Border Background="{StaticResource CardBg}" CornerRadius="8" Padding="12">

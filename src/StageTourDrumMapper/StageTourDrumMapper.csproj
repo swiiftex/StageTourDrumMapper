@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -13,7 +13,7 @@
     <AssemblyName>StageTourDrumMapper</AssemblyName>
     <RootNamespace>StageTourDrumMapper</RootNamespace>
     <Product>Stage Tour Drum Mapper</Product>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <!-- WPF's Fluent (dark) theme is marked experimental in .NET 10. -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
 
@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.2.0" />
+    <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" />
     <PackageReference Include="Windows.Devices.Midi2" Version="0.99.107-preview.15" />
   </ItemGroup>
 

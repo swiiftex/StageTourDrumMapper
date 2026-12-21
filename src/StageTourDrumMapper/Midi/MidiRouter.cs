@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using StageTourDrumMapper.Controller;
 using StageTourDrumMapper.Core;
 
 namespace StageTourDrumMapper.Midi;
@@ -20,6 +21,13 @@ internal sealed class MidiRouter : IDisposable
 
     // Pending auto note-offs, keyed by (channel << 7 | note). Only touched on the router thread.
     readonly Dictionary<int, long> _pendingOffs = new();
+
+    // Drum hits as controller button presses. Only touched on the router thread.
+    readonly ButtonPulser _pulser = new();
+    PadButtons _pulsed;
+
+    /// <summary>When set, every hit also presses its pad's button on this controller.</summary>
+    public volatile VirtualController? GamePad;
 
     /// <summary>When set, the next hit (note, channel 1-16, velocity) goes here instead of to the game. Called on the router thread.</summary>
     public volatile Action<int, int, int>? LearnHandler;
@@ -65,12 +73,33 @@ internal sealed class MidiRouter : IDisposable
                 }
                 if (done != null) foreach (var k in done) _pendingOffs.Remove(k);
             }
+            nextDue = Math.Min(nextDue, TickController(now));
             int wait = nextDue == long.MaxValue ? Timeout.Infinite : (int)Math.Max(1, nextDue - now);
             _signal.WaitOne(wait);
         }
         // Flush note-offs so nothing is left hanging.
         foreach (var key in _pendingOffs.Keys) _output.Send(NoteOff(key));
         _pendingOffs.Clear();
+        _pulser.Clear();
+        GamePad?.SetHits(PadButtons.None);
+    }
+
+    /// <summary>Releases and re-presses controller buttons that are due. Returns when it next needs a call.</summary>
+    long TickController(long now)
+    {
+        var pad = GamePad;
+        if (pad == null)
+        {
+            if (_pulsed != PadButtons.None) { _pulser.Clear(); _pulsed = PadButtons.None; }
+            return long.MaxValue;
+        }
+        long next = _pulser.Tick(now);
+        if (_pulser.Held != _pulsed)
+        {
+            _pulsed = _pulser.Held;
+            pad.SetHits(_pulsed);
+        }
+        return next;
     }
 
     void Handle(uint msg, long time)
@@ -94,6 +123,12 @@ internal sealed class MidiRouter : IDisposable
             if (_pendingOffs.Remove(key)) _output.Send(hit.NoteOffMessage); // close the previous hit on this note first
             _output.Send(hit.NoteOnMessage);
             _pendingOffs[key] = MidiClock.NowMs + NoteOffDelayMs;
+        }
+        if (r.Outputs.Count > 0 && GamePad is { } pad)
+        {
+            long now = MidiClock.NowMs;
+            foreach (var hit in r.Outputs) _pulser.Hit(ControllerLayout.ButtonFor(hit.Pad), now);
+            if (_pulser.Held != _pulsed) { _pulsed = _pulser.Held; pad.SetHits(_pulsed); }
         }
         if (r.PassThrough) _output.Send(msg);
 

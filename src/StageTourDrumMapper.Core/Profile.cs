@@ -110,6 +110,10 @@ public sealed class Profile
     public string? InputDeviceName { get; set; }
     /// <summary>Forward messages that no mapping handles (unmapped notes, CC, etc.) unchanged.</summary>
     public bool PassThroughUnmapped { get; set; }
+    /// <summary>Also play the pads on a virtual Xbox controller (needs the ViGEmBus driver), for games such as Rock Band.</summary>
+    public bool ControllerOutput { get; set; }
+    /// <summary>With the controller: Enter, A S D F G, Backspace/Esc and the arrows press its Start, frets, Back and D-pad.</summary>
+    public bool KeyboardButtons { get; set; }
     public List<PadConfig> Pads { get; set; } = new();
 
     public static Profile CreateDefault(string name) => new()
@@ -123,6 +127,7 @@ public sealed class Profile
     public Profile Clone() => new()
     {
         Name = Name, InputDeviceName = InputDeviceName, PassThroughUnmapped = PassThroughUnmapped,
+        ControllerOutput = ControllerOutput, KeyboardButtons = KeyboardButtons,
         Pads = Pads.Select(p => p.Clone()).ToList(),
     };
 

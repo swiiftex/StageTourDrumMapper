@@ -129,6 +129,7 @@ public sealed class PadViewModel : Observable
 
     public string Name => PadInfo.DisplayName(Id);
     public string Lane => PadInfo.GameLane(Id);
+    public string ControllerButtonText => "Controller: " + ControllerLayout.ButtonName(ControllerLayout.ButtonFor(Id));
     public string Title => $"{Name}  ·  {Lane}";
     public string MappingCountText => Mappings.Count switch { 0 => "not mapped", 1 => "1 note", var n => $"{n} notes" };
 
@@ -229,6 +230,8 @@ public sealed class MainViewModel : Observable
         Profile = profile;
         foreach (var vm in Pads) vm.Attach(profile.Pad(vm.Id));
         Raise(nameof(PassThroughUnmapped));
+        Raise(nameof(ControllerOutput));
+        Raise(nameof(KeyboardButtons));
         RefreshConflicts();
     }
 
@@ -244,6 +247,30 @@ public sealed class MainViewModel : Observable
         {
             if (Profile.PassThroughUnmapped == value) return;
             Profile.PassThroughUnmapped = value;
+            Raise();
+            OnModelChanged();
+        }
+    }
+
+    public bool ControllerOutput
+    {
+        get => Profile.ControllerOutput;
+        set
+        {
+            if (Profile.ControllerOutput == value) return;
+            Profile.ControllerOutput = value;
+            Raise();
+            OnModelChanged();
+        }
+    }
+
+    public bool KeyboardButtons
+    {
+        get => Profile.KeyboardButtons;
+        set
+        {
+            if (Profile.KeyboardButtons == value) return;
+            Profile.KeyboardButtons = value;
             Raise();
             OnModelChanged();
         }

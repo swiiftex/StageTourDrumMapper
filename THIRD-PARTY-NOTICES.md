@@ -37,6 +37,13 @@ SOFTWARE
 - Source: https://github.com/microsoft/CsWinRT
 - License: MIT, Copyright (c) Microsoft Corporation (same terms as above).
 
+## ViGEm.NET client (Nefarius.ViGEm.Client)
+
+- Source: https://github.com/ViGEm/ViGEm.NET
+- License: MIT, Copyright © Nefarius Software Solutions e.U. 2017-2023 (same terms as above).
+- The ViGEmBus driver it talks to is not included; users install it themselves if they want the
+  virtual controller.
+
 ## .NET runtime and WPF
 
 - Source: https://github.com/dotnet/runtime, https://github.com/dotnet/wpf
